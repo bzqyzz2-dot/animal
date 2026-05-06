@@ -1,55 +1,3 @@
-<template>
-  <div class="admin">
-    <el-container>
-      <el-header height="60px">
-        <h1 class="page-title">后台管理</h1>
-      </el-header>
-      <el-main>
-        <el-card shadow="hover">
-          <template #header>
-            <div class="card-header">
-              <span>用户管理</span>
-            </div>
-          </template>
-          <div v-if="loading" class="loading">
-            <el-skeleton :rows="10" animated />
-          </div>
-          <div v-else>
-            <el-table :data="users" style="width: 100%">
-              <el-table-column prop="id" label="ID" width="80" />
-              <el-table-column prop="username" label="用户名" />
-              <el-table-column prop="role" label="角色">
-                <template #default="scope">
-                  <el-select v-model="scope.row.role" @change="saveUser(scope.row)">
-                    <el-option label="普通用户" value="USER" />
-                    <el-option label="编辑" value="EDITOR" />
-                    <el-option label="管理员" value="ADMIN" />
-                  </el-select>
-                </template>
-              </el-table-column>
-              <el-table-column prop="status" label="状态">
-                <template #default="scope">
-                  <el-switch
-                    v-model="scope.row.status"
-                    active-value="ENABLED"
-                    inactive-value="DISABLED"
-                    @change="saveUser(scope.row)"
-                  />
-                </template>
-              </el-table-column>
-              <el-table-column prop="createdAt" label="创建时间" width="200">
-                <template #default="scope">
-                  {{ formatDate(scope.row.createdAt) }}
-                </template>
-              </el-table-column>
-            </el-table>
-          </div>
-        </el-card>
-      </el-main>
-    </el-container>
-  </div>
-</template>
-
 <script setup>
 import { ref, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
@@ -62,56 +10,86 @@ onMounted(async () => {
   try {
     const list = await adminApi.getUsers()
     users.value = Array.isArray(list) ? list : []
-    users.value.forEach((u) => {
-      if (!u.status) u.status = 'ENABLED'
-    })
+    users.value.forEach((u) => { if (!u.status) u.status = 'ENABLED' })
   } catch (error) {
-    console.error('获取用户列表失败:', error)
     ElMessage.error('无权限或加载失败')
-  } finally {
-    loading.value = false
-  }
+  } finally { loading.value = false }
 })
 
 const formatDate = (dateString) => {
   if (!dateString) return ''
-  const date = new Date(dateString)
-  return date.toLocaleString()
+  return new Date(dateString).toLocaleString()
+}
+
+const roleLabel = (r) => {
+  if (r === 'ADMIN') return '管理员'
+  if (r === 'EDITOR') return '编辑'
+  return '普通用户'
 }
 
 const saveUser = async (user) => {
   try {
-    await adminApi.updateUser(user.id, {
-      role: user.role,
-      status: user.status
-    })
+    await adminApi.updateUser(user.id, { role: user.role, status: user.status })
     ElMessage.success('用户信息更新成功')
   } catch (error) {
-    console.error('更新用户信息失败:', error)
     ElMessage.error(error.message || '更新失败')
   }
 }
 </script>
 
-<style scoped>
-.admin {
-  min-height: 100vh;
-  background-color: #f5f7fa;
-}
+<template>
+  <div class="sa-page">
+    <h1 class="sa-h1">后台管理</h1>
+    <p class="sa-muted">用户管理与权限分配</p>
 
-.page-title {
-  margin: 0;
-  line-height: 60px;
-  color: #333;
-}
+    <div v-if="loading" style="margin-top:var(--sa-space-lg);">
+      <div v-for="n in 5" :key="n" style="display:flex;gap:var(--sa-space-md);padding:12px 0;border-bottom:1px solid var(--sa-border-light);">
+        <div class="sa-skeleton" style="width:60px;height:32px;" />
+        <div class="sa-skeleton sa-skeleton--text" style="flex:1;" />
+        <div class="sa-skeleton sa-skeleton--text" style="width:80px;" />
+        <div class="sa-skeleton sa-skeleton--text" style="width:60px;" />
+      </div>
+    </div>
 
-.card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.loading {
-  margin: 20px 0;
-}
-</style>
+    <div v-else class="sa-card" style="margin-top:var(--sa-space-lg);padding:0;overflow:hidden;">
+      <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;font-size:14px;">
+          <thead>
+            <tr style="background:var(--sa-surface-warm);text-align:left;">
+              <th style="padding:12px 16px;font-weight:600;color:var(--sa-ink);">ID</th>
+              <th style="padding:12px 16px;font-weight:600;color:var(--sa-ink);">用户名</th>
+              <th style="padding:12px 16px;font-weight:600;color:var(--sa-ink);">角色</th>
+              <th style="padding:12px 16px;font-weight:600;color:var(--sa-ink);">状态</th>
+              <th style="padding:12px 16px;font-weight:600;color:var(--sa-ink);">创建时间</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="user in users" :key="user.id" style="border-top:1px solid var(--sa-border-light);">
+              <td style="padding:10px 16px;color:var(--sa-ink-light);font-size:13px;">{{ user.id }}</td>
+              <td style="padding:10px 16px;font-weight:500;color:var(--sa-ink);">{{ user.username }}</td>
+              <td style="padding:10px 16px;">
+                <select :value="user.role" @change="user.role = ($event.target).value; saveUser(user)" style="padding:6px 10px;border:1.5px solid var(--sa-border);border-radius:var(--sa-radius-sm);font-size:13px;font-family:var(--sa-font-text);background:var(--sa-surface);">
+                  <option value="USER">普通用户</option>
+                  <option value="EDITOR">编辑</option>
+                  <option value="ADMIN">管理员</option>
+                </select>
+              </td>
+              <td style="padding:10px 16px;">
+                <button
+                  type="button"
+                  class="sa-badge"
+                  :class="user.status === 'ENABLED' ? 'sa-badge--success' : 'sa-badge--danger'"
+                  style="border:none;cursor:pointer;font-family:inherit;"
+                  @click="user.status = user.status === 'ENABLED' ? 'DISABLED' : 'ENABLED'; saveUser(user)"
+                >
+                  {{ user.status === 'ENABLED' ? '启用' : '禁用' }}
+                </button>
+              </td>
+              <td style="padding:10px 16px;color:var(--sa-ink-light);font-size:13px;">{{ formatDate(user.createdAt) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</template>

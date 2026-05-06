@@ -124,8 +124,8 @@ function removeAt(index) {
   right: -6px;
   border-radius: 50%;
   border: none;
-  background: #c62828;
-  color: #fff;
+  background: var(--sa-error);
+  color: var(--sa-on-dark);
   cursor: pointer;
   width: 22px;
   height: 22px;

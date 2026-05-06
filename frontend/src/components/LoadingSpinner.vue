@@ -6,28 +6,9 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
-
-const props = defineProps({
-  show: {
-    type: Boolean,
-    default: false
-  },
-  text: {
-    type: String,
-    default: '加载中...'
-  }
-})
-
-const show = ref(props.show)
-const text = ref(props.text)
-
-watch(() => props.show, (newVal) => {
-  show.value = newVal
-})
-
-watch(() => props.text, (newVal) => {
-  text.value = newVal
+defineProps({
+  show: { type: Boolean, default: false },
+  text: { type: String, default: '加载中...' }
 })
 </script>
 
@@ -38,7 +19,7 @@ watch(() => props.text, (newVal) => {
   left: 0;
   width: 100%;
   height: 100%;
-  background-color: rgba(255, 255, 255, 0.8);
+  background-color: rgba(254, 252, 250, 0.85);
   display: flex;
   flex-direction: column;
   justify-content: center;

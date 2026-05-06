@@ -1,33 +1,3 @@
-<template>
-  <div class="cloud-pet-list">
-    <el-container>
-      <el-header height="60px">
-        <h1 class="page-title">云养宠物</h1>
-      </el-header>
-      <el-main>
-        <el-row :gutter="20">
-          <el-col :xs="24" :sm="12" :md="8" v-for="pet in cloudPets" :key="pet.id" class="mb-4">
-            <el-card :body-style="{ padding: '0px' }" shadow="hover">
-              <img :src="pet.avatar" class="card-img" :alt="pet.name" />
-              <div class="card-body">
-                <h3 class="card-title">{{ pet.name }}</h3>
-                <p class="card-story">{{ pet.story }}</p>
-                <div class="card-footer">
-                  <span class="daily-cost">每日所需: ¥{{ pet.dailyCost }}</span>
-                  <el-button type="primary" @click="goToDetail(pet.id)">了解详情</el-button>
-                </div>
-              </div>
-            </el-card>
-          </el-col>
-        </el-row>
-        <div v-if="cloudPets.length === 0" class="empty-state">
-          <el-empty description="暂无云养宠物" />
-        </div>
-      </el-main>
-    </el-container>
-  </div>
-</template>
-
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
@@ -35,85 +5,100 @@ import { getCloudPets } from '@/api/cloud.api.js'
 import { appConfig } from '@/config/app.config.js'
 
 const router = useRouter()
-const cloudPets = ref([])
+const records = ref([])
+const loading = ref(true)
+const err = ref('')
 
 onMounted(async () => {
+  loading.value = true
   try {
     const list = await getCloudPets()
-    cloudPets.value = Array.isArray(list) ? list : []
-  } catch (error) {
-    console.error('获取云养宠物列表失败:', error)
+    records.value = Array.isArray(list) ? list : []
+  } catch (e) {
+    err.value = e.message || '加载失败'
+  } finally {
+    loading.value = false
   }
 })
 
-const goToDetail = (id) => {
-  router.push({
-    name: appConfig.routeNames.cloudPetDetail,
-    params: { id }
-  })
+function goDetail(id) {
+  router.push({ name: appConfig.routeNames.cloudPetDetail, params: { id: String(id) } })
 }
 </script>
 
+<template>
+  <div class="sa-page">
+    <header class="page-head">
+      <div>
+        <h1 class="sa-h1">云养宠物</h1>
+        <p class="sa-muted">远程关爱流浪动物，每日互动见证成长</p>
+      </div>
+    </header>
+
+    <p v-if="err" class="sa-err" style="margin:1rem 0">{{ err }}</p>
+
+    <div v-if="loading" class="skeleton-grid">
+      <div v-for="n in 6" :key="n">
+        <div class="sa-skeleton sa-skeleton--image" />
+        <div style="padding:12px 0;">
+          <div class="sa-skeleton sa-skeleton--title" style="margin-bottom:4px" />
+          <div class="sa-skeleton sa-skeleton--text" />
+        </div>
+      </div>
+    </div>
+
+    <div v-else-if="!loading && !records.length" class="sa-empty">
+      <div class="sa-empty__icon">☁️</div>
+      <p class="sa-empty__text">暂无云养宠物</p>
+    </div>
+
+    <div v-else class="photo-grid">
+      <div
+        v-for="(item, idx) in records"
+        :key="item.id"
+        class="sa-photo-card"
+        :class="{ 'sa-photo-card--hero': idx === 0 }"
+        @click="goDetail(item.id)"
+      >
+        <div class="sa-photo-card__img">
+          <img :src="item.avatar" :alt="item.name" />
+        </div>
+        <div class="sa-photo-card__body">
+          <h3 class="sa-photo-card__title">{{ item.name }}</h3>
+          <p class="sa-photo-card__sub">{{ item.story }}</p>
+          <div style="margin-top:8px;display:flex;align-items:center;justify-content:space-between;">
+            <span style="font-size:14px;font-weight:600;color:var(--sa-primary);">¥{{ item.dailyCost }}/天</span>
+            <span class="sa-btn sa-btn--primary sa-btn--sm" style="font-size:12px;padding:4px 12px;">了解详情</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
 <style scoped>
-.cloud-pet-list {
-  min-height: 100vh;
-  background-color: #f5f7fa;
-}
-
-.page-title {
-  margin: 0;
-  line-height: 60px;
-  color: #333;
-}
-
-.card-img {
-  width: 100%;
-  height: 200px;
-  object-fit: cover;
-}
-
-.card-body {
-  padding: 15px;
-}
-
-.card-title {
-  margin: 0 0 10px 0;
-  font-size: 18px;
-  font-weight: bold;
-  color: #333;
-}
-
-.card-story {
-  margin: 0 0 15px 0;
-  font-size: 14px;
-  color: #666;
-  line-height: 1.4;
-  height: 70px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-}
-
-.card-footer {
+.page-head {
   display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
   justify-content: space-between;
-  align-items: center;
+  gap: 1rem;
+  margin-bottom: var(--sa-space-lg);
 }
-
-.daily-cost {
-  font-size: 14px;
-  color: #ff6b6b;
-  font-weight: bold;
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--sa-space-md);
 }
-
-.empty-state {
-  margin-top: 50px;
-  text-align: center;
+.skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--sa-space-md);
 }
-
-.mb-4 {
-  margin-bottom: 20px;
+@media (max-width: 833px) {
+  .photo-grid, .skeleton-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 640px) {
+  .photo-grid, .skeleton-grid { grid-template-columns: 1fr; }
 }
 </style>

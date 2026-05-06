@@ -25,3 +25,11 @@ export function fetchAlertById(id) {
 export function createAlert(payload) {
   return http.post(apiPaths.alerts.root, payload)
 }
+
+export function updateAlert(id, payload) {
+  return http.put(`${apiPaths.alerts.root}/${id}`, payload)
+}
+
+export function deleteAlert(id) {
+  return http.delete(`${apiPaths.alerts.root}/${id}`)
+}

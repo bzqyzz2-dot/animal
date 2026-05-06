@@ -1,40 +1,20 @@
 <template>
   <div class="error-toast" v-if="show">
     <div class="toast-content">
-      <div class="toast-icon">⚠️</div>
+      <div class="toast-icon">!</div>
       <div class="toast-message">{{ message }}</div>
-      <button class="toast-close" @click="close">✕</button>
+      <button class="toast-close" @click="$emit('close')">&times;</button>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, watch, computed, onMounted } from 'vue'
-const props = defineProps({
-  show: {
-    type: Boolean,
-    default: false
-  },
-  message: {
-    type: String,
-    default: '发生错误，请重试'
-  }
+defineProps({
+  show: { type: Boolean, default: false },
+  message: { type: String, default: '发生错误，请重试' }
 })
 
-const show = ref(props.show)
-const message = ref(props.message)
-
-const close = () => {
-  show.value = false
-}
-
-watch(() => props.show, (newVal) => {
-  show.value = newVal
-})
-
-watch(() => props.message, (newVal) => {
-  message.value = newVal
-})
+defineEmits(['close'])
 </script>
 
 <style scoped>
@@ -42,7 +22,7 @@ watch(() => props.message, (newVal) => {
   position: fixed;
   top: 20px;
   right: 20px;
-  background-color: #fff;
+  background-color: var(--sa-surface);
   border: 1px solid var(--sa-border);
   border-radius: var(--sa-radius-sm);
   box-shadow: var(--sa-shadow);
@@ -64,7 +44,7 @@ watch(() => props.message, (newVal) => {
 .toast-icon {
   font-size: 20px;
   margin-right: 12px;
-  color: #ff4d4f;
+  color: var(--sa-ink-light);
 }
 
 .toast-message {

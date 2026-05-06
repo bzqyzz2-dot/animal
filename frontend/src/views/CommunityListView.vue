@@ -1,7 +1,4 @@
 <script setup>
-/**
- * 社区帖子列表：按类型筛选 + 分页
- */
 import { ref, onMounted } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { fetchCommunityPage } from '@/api/community.api.js'
@@ -20,11 +17,7 @@ async function load() {
   loading.value = true
   err.value = ''
   try {
-    const data = await fetchCommunityPage({
-      page: page.value,
-      pageSize: pageSize.value,
-      postType: postType.value || undefined
-    })
+    const data = await fetchCommunityPage({ page: page.value, pageSize: pageSize.value, postType: postType.value || undefined })
     total.value = data.total
     records.value = data.records || []
   } catch (e) {
@@ -34,15 +27,12 @@ async function load() {
   }
 }
 
-function search() {
-  page.value = appConfig.minPage
-  load()
+function search() { page.value = appConfig.minPage; load() }
+function goDetail(id) { router.push({ name: appConfig.routeNames.communityDetail, params: { id: String(id) } }) }
+function typeLabel(t) {
+  const found = appConfig.formOptions.postTypes.find(o => o.value === t)
+  return found ? found.label : t
 }
-
-function goDetail(id) {
-  router.push({ name: appConfig.routeNames.communityDetail, params: { id: String(id) } })
-}
-
 onMounted(load)
 </script>
 
@@ -53,48 +43,51 @@ onMounted(load)
         <h1 class="sa-h1">社区</h1>
         <p class="sa-muted">救助上报、宠物日记与经验分享</p>
       </div>
-      <RouterLink class="sa-btn sa-btn--primary" :to="{ name: appConfig.routeNames.communityCreate }">
-        发帖
-      </RouterLink>
+      <RouterLink class="sa-btn sa-btn--primary" :to="{ name: appConfig.routeNames.communityCreate }">发帖</RouterLink>
     </header>
 
-    <section class="sa-card filter-bar">
-      <div class="sa-field inline-field">
-        <label>类型</label>
-        <select v-model="postType">
-          <option value="">全部</option>
-          <option v-for="o in appConfig.formOptions.postTypes" :key="o.value" :value="o.value">
-            {{ o.label }}
-          </option>
-        </select>
-      </div>
-      <button type="button" class="sa-btn sa-btn--ghost" @click="search">筛选</button>
-    </section>
+    <div class="filter-row">
+      <select v-model="postType" class="filter-input">
+        <option value="">全部类型</option>
+        <option v-for="o in appConfig.formOptions.postTypes" :key="o.value" :value="o.value">{{ o.label }}</option>
+      </select>
+      <button type="button" class="sa-btn sa-btn--primary sa-btn--sm" @click="search">筛选</button>
+    </div>
 
-    <p v-if="loading" class="sa-muted">加载中…</p>
-    <p v-else-if="err" class="sa-err">{{ err }}</p>
+    <p v-if="err" class="sa-err" style="margin:1rem 0">{{ err }}</p>
 
-    <ul v-else class="list">
-      <li
+    <div v-if="loading" class="skeleton-list">
+      <div class="sa-skeleton sa-skeleton--title" style="margin-bottom:8px" />
+      <div class="sa-skeleton sa-skeleton--text" style="margin-bottom:4px" />
+      <div class="sa-skeleton sa-skeleton--text" style="width:40%" />
+    </div>
+
+    <div v-else-if="!loading && !records.length" class="sa-empty">
+      <div class="sa-empty__icon">💬</div>
+      <p class="sa-empty__text">社区还没有帖子</p>
+      <RouterLink class="sa-btn sa-btn--primary sa-btn--sm sa-empty__action" :to="{ name: appConfig.routeNames.communityCreate }">发布第一篇帖子</RouterLink>
+    </div>
+
+    <div v-else class="community-feed">
+      <article
         v-for="item in records"
         :key="item.id"
-        class="sa-list-item list-item"
+        class="sa-card sa-card--hover community-card"
         @click="goDetail(item.id)"
       >
-        <span class="sa-tag">{{ item.postType }}</span>
-        <strong class="list-title">{{ item.title }}</strong>
-        <span class="list-time">{{ item.createdAt }}</span>
-      </li>
-    </ul>
+        <div class="community-card__header">
+          <span class="sa-badge sa-badge--primary">{{ typeLabel(item.postType) }}</span>
+          <span class="community-card__time">{{ item.createdAt }}</span>
+        </div>
+        <h3 class="community-card__title">{{ item.title }}</h3>
+        <p v-if="item.summary" class="community-card__summary">{{ item.summary }}</p>
+      </article>
+    </div>
 
     <div v-if="!loading && records.length" class="sa-pager">
-      <button type="button" class="sa-btn sa-btn--ghost" :disabled="page <= 1" @click="page--; load()">
-        上一页
-      </button>
-      <span>第 {{ page }} 页</span>
-      <button type="button" class="sa-btn sa-btn--ghost" :disabled="page * pageSize >= total" @click="page++; load()">
-        下一页
-      </button>
+      <button type="button" class="sa-btn sa-btn--pearl" :disabled="page <= 1" @click="page--; load()">上一页</button>
+      <span>第 {{ page }} / {{ Math.ceil(total / pageSize) || 1 }} 页</span>
+      <button type="button" class="sa-btn sa-btn--pearl" :disabled="page * pageSize >= total" @click="page++; load()">下一页</button>
     </div>
   </div>
 </template>
@@ -103,46 +96,72 @@ onMounted(load)
 .page-head {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
   align-items: flex-start;
+  justify-content: space-between;
   gap: 1rem;
-  margin-bottom: 1.25rem;
+  margin-bottom: var(--sa-space-lg);
 }
-
-.filter-bar {
+.filter-row {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 1rem;
-  margin-bottom: 1.25rem;
+  gap: 8px;
+  margin-bottom: var(--sa-space-lg);
 }
-
-.inline-field {
-  margin: 0;
-  min-width: 200px;
-}
-
-.list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-
-.list-item {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.75rem;
-}
-
-.list-title {
-  flex: 1;
+.filter-input {
+  padding: 8px 14px;
+  border: 1.5px solid var(--sa-border);
+  border-radius: var(--sa-radius-pill);
+  font-size: 13px;
+  font-family: var(--sa-font-text);
+  background: var(--sa-surface);
+  color: var(--sa-ink);
   min-width: 140px;
 }
-
-.list-time {
-  margin-left: auto;
-  font-size: 0.8rem;
-  color: var(--sa-ink-muted, #5a6560);
+.filter-input:focus {
+  outline: none;
+  border-color: var(--sa-primary);
+  box-shadow: 0 0 0 3px var(--sa-primary-soft);
+}
+.community-feed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sa-space-sm);
+}
+.community-card {
+  cursor: pointer;
+  padding: var(--sa-space-md) var(--sa-space-lg);
+}
+.community-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.community-card__time {
+  font-size: 12px;
+  color: var(--sa-ink-light);
+}
+.community-card__title {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--sa-ink);
+  margin: 0 0 6px;
+  line-height: 1.35;
+}
+.community-card__summary {
+  font-size: 14px;
+  color: var(--sa-ink-light);
+  margin: 0;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.skeleton-list {
+  padding: var(--sa-space-lg);
+  background: var(--sa-surface);
+  border-radius: var(--sa-radius-lg);
+  border: 1px solid var(--sa-border);
 }
 </style>

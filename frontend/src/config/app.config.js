@@ -99,6 +99,12 @@ export const appConfig = {
       { value: 'LOST', label: '走失寻宠' },
       { value: 'FOUND', label: '捡到寻主' }
     ],
+    // 领养状态
+    adoptionStatuses: [
+      { value: 'AVAILABLE', label: '可领养' },
+      { value: 'ADOPTED', label: '已领养' },
+      { value: 'CLOSED', label: '已关闭' }
+    ],
     // 紧急程度
     urgency: [
       { value: 'LOW', label: '一般' },

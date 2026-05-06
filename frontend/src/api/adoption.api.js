@@ -50,3 +50,11 @@ export function fetchAdoptionById(id) {
 export function createAdoption(payload) {
   return http.post(apiPaths.adoptions.root, payload)
 }
+
+export function updateAdoption(id, payload) {
+  return http.put(`${apiPaths.adoptions.root}/${id}`, payload)
+}
+
+export function deleteAdoption(id) {
+  return http.delete(`${apiPaths.adoptions.root}/${id}`)
+}

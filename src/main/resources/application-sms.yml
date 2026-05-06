@@ -1,0 +1,41 @@
+# SMGP短信配置示例
+# 原理说明：
+# 这个配置文件包含了SMGP协议所需的所有连接参数。
+# 在实际使用时，需要联系运营商获取正确的配置信息。
+# 
+# 使用方式：
+# 1. 在application.yml中引入此配置：spring.profiles.active: sms
+# 2. 或者直接将这些配置复制到application.yml中
+
+smgp:
+  # 短信网关服务器IP地址（由运营商提供）
+  host: 10.255.255.1
+  # 短信网关端口（SMGP协议默认8801）
+  port: 8801
+  # 企业ID（SPID，由运营商分配）
+  sp-id: 1234567890
+  # 企业密码（与SPID配套）
+  sp-password: your_password_here
+  # 接入号码（短信发送方号码）
+  src-id: 10690000
+  # 连接超时时间（毫秒）
+  timeout: 30000
+  # 重试次数
+  retry-count: 3
+  # 心跳间隔（秒）
+  heartbeat-interval: 60
+
+# 数据库配置（示例）
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/example_db?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+    username: root
+    password: password
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+# MyBatis-Plus配置
+mybatis-plus:
+  mapper-locations: classpath*:mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl

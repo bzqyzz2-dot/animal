@@ -1,87 +1,3 @@
-<template>
-  <div class="cloud-interaction">
-    <el-container>
-      <el-header height="60px">
-        <h1 class="page-title">云养互动</h1>
-      </el-header>
-      <el-main>
-        <div v-if="loading" class="loading">
-          <el-skeleton :rows="10" animated />
-        </div>
-        <div v-else>
-          <el-alert
-            v-if="adoption.payStatus && adoption.payStatus !== 'PAID'"
-            type="warning"
-            :closable="false"
-            title="该云养订单尚未完成模拟支付，请回到宠物详情页完成支付流程后再互动。"
-            class="mb-4"
-          />
-          <el-card shadow="hover">
-            <div class="pet-info">
-              <el-image :src="pet.avatar || ''" fit="cover" class="pet-avatar" />
-              <div class="pet-details">
-                <h2 class="pet-name">{{ pet.name || '云养宠物' }}</h2>
-                <div class="pet-stats">
-                  <el-statistic title="成长值" :value="adoption.growthValue" />
-                  <el-statistic title="剩余天数" :value="remainingDays" />
-                </div>
-              </div>
-            </div>
-          </el-card>
-          
-          <el-card shadow="hover" class="mt-4">
-            <template #header>
-              <div class="card-header">
-                <span>每日互动</span>
-                <span class="interaction-count">今日剩余互动次数: {{ remainingInteractions }}</span>
-              </div>
-            </template>
-            <el-row :gutter="20">
-              <el-col :xs="24" :sm="8" v-for="action in appConfig.formOptions.cloudActions" :key="action.value" class="mb-4">
-                <el-card shadow="hover" class="action-card" @click="interact(action.value)">
-                  <div class="action-content">
-                    <el-icon class="action-icon">{{ getActionIcon(action.value) }}</el-icon>
-                    <h3 class="action-title">{{ action.label }}</h3>
-                    <p class="action-desc">增加成长值: 10-30</p>
-                  </div>
-                </el-card>
-              </el-col>
-            </el-row>
-          </el-card>
-          
-          <el-card shadow="hover" class="mt-4">
-            <template #header>
-              <div class="card-header">
-                <span>互动记录</span>
-              </div>
-            </template>
-            <div v-if="interactions.length > 0">
-              <el-timeline>
-                <el-timeline-item
-                  v-for="(interaction, index) in interactions"
-                  :key="index"
-                  :timestamp="formatDate(interaction.createdAt)"
-                  placement="top"
-                >
-                  <el-card>
-                    <div class="interaction-content">
-                      <span class="action-type">{{ getActionLabel(interaction.actionType) }}</span>
-                      <span class="growth-delta">+{{ interaction.growthDelta }} 成长值</span>
-                    </div>
-                  </el-card>
-                </el-timeline-item>
-              </el-timeline>
-            </div>
-            <div v-else>
-              <el-empty description="暂无互动记录" />
-            </div>
-          </el-card>
-        </div>
-      </el-main>
-    </el-container>
-  </div>
-</template>
-
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
@@ -100,9 +16,7 @@ const remainingDays = computed(() => {
   if (!adoption.value.endDate) return 0
   const endDate = new Date(adoption.value.endDate)
   const today = new Date()
-  const diffTime = Math.abs(endDate - today)
-  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
-  return diffDays
+  return Math.ceil(Math.abs(endDate - today) / (1000 * 60 * 60 * 24))
 })
 
 onMounted(async () => {
@@ -110,36 +24,12 @@ onMounted(async () => {
   try {
     const list = await getMyCloudPets()
     const row = Array.isArray(list) ? list.find((item) => item.id === adoptionId) : null
-    if (!row) {
-      ElMessage.error('未找到云养记录')
-      loading.value = false
-      return
-    }
+    if (!row) { ElMessage.error('未找到云养记录'); loading.value = false; return }
     adoption.value = row
-    if (row.petId) {
-      pet.value = await getCloudPetDetail(row.petId)
-    }
+    if (row.petId) pet.value = await getCloudPetDetail(row.petId)
     interactions.value = []
-  } catch (error) {
-    console.error('获取云养信息失败:', error)
-    ElMessage.error('加载失败')
-  } finally {
-    loading.value = false
-  }
+  } catch (error) { ElMessage.error('加载失败') } finally { loading.value = false }
 })
-
-const getActionIcon = (actionType) => {
-  switch (actionType) {
-    case 'FEED':
-      return 'el-icon-s-food'
-    case 'CLEAN':
-      return 'el-icon-s-flag'
-    case 'PLAY':
-      return 'el-icon-s-unfold'
-    default:
-      return 'el-icon-s-operation'
-  }
-}
 
 const getActionLabel = (actionType) => {
   const action = appConfig.formOptions.cloudActions.find(item => item.value === actionType)
@@ -148,140 +38,90 @@ const getActionLabel = (actionType) => {
 
 const formatDate = (dateString) => {
   if (!dateString) return ''
-  const date = new Date(dateString)
-  return date.toLocaleString()
+  return new Date(dateString).toLocaleString()
 }
 
 const interact = async (actionType) => {
   const adoptionId = Number(route.params.id)
   try {
     const res = await interactWithCloudPet(adoptionId, actionType)
-    interactions.value.unshift({
-      actionType,
-      growthDelta: res.growthDelta,
-      createdAt: new Date().toISOString()
-    })
+    interactions.value.unshift({ actionType, growthDelta: res.growthDelta, createdAt: new Date().toISOString() })
     adoption.value.growthValue = (adoption.value.growthValue || 0) + res.growthDelta
     remainingInteractions.value = Math.max(0, remainingInteractions.value - 1)
     ElMessage.success(`互动成功！+${res.growthDelta} 成长值`)
-  } catch (error) {
-    console.error('互动失败:', error)
-    ElMessage.error(error.message || '互动失败')
-  }
+  } catch (error) { ElMessage.error(error.message || '互动失败') }
 }
 </script>
 
+<template>
+  <div class="sa-page">
+    <h1 class="sa-h1">云养互动</h1>
+
+    <div v-if="loading" style="margin-top:var(--sa-space-lg);">
+      <div class="sa-skeleton sa-skeleton--image" style="aspect-ratio:16/9;max-width:480px;" />
+      <div class="sa-skeleton sa-skeleton--title" style="margin-top:16px;max-width:320px;" />
+    </div>
+
+    <template v-else>
+      <div v-if="adoption.payStatus && adoption.payStatus !== 'PAID'" class="sa-card" style="margin-top:var(--sa-space-lg);background:var(--sa-warning-bg);border-color:transparent;">
+        <p style="margin:0;font-size:14px;color:var(--sa-warning-text);">该云养订单尚未完成支付，请回到宠物详情页完成支付后再互动。</p>
+      </div>
+
+      <div style="display:flex;gap:var(--sa-space-xl);margin-top:var(--sa-space-lg);flex-wrap:wrap;">
+        <div style="flex-shrink:0;">
+          <img :src="pet.avatar" :alt="pet.name" style="width:200px;height:200px;object-fit:cover;border-radius:var(--sa-radius-lg);" />
+        </div>
+        <div style="flex:1;min-width:200px;">
+          <h2 style="font-size:24px;font-weight:700;margin:0;">{{ pet.name || '云养宠物' }}</h2>
+          <div style="display:flex;gap:var(--sa-space-xl);margin-top:var(--sa-space-md);">
+            <div><span style="font-size:12px;color:var(--sa-ink-light);">成长值</span><p style="font-size:24px;font-weight:700;color:var(--sa-primary);margin:0;">{{ adoption.growthValue }}</p></div>
+            <div><span style="font-size:12px;color:var(--sa-ink-light);">剩余天数</span><p style="font-size:24px;font-weight:700;color:var(--sa-ink);margin:0;">{{ remainingDays }}</p></div>
+          </div>
+        </div>
+      </div>
+
+      <section style="margin-top:var(--sa-space-xxl);">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--sa-space-md);">
+          <h2 class="sa-h2" style="margin:0;">每日互动</h2>
+          <span style="font-size:13px;color:var(--sa-ink-light);">今日剩余 {{ remainingInteractions }} 次</span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sa-space-md);">
+          <div
+            v-for="action in appConfig.formOptions.cloudActions"
+            :key="action.value"
+            class="sa-card sa-card--hover"
+            style="text-align:center;cursor:pointer;padding:var(--sa-space-xl) var(--sa-space-md);"
+            @click="interact(action.value)"
+          >
+            <div style="font-size:36px;margin-bottom:8px;">{{ action.value === 'FEED' ? '🍖' : action.value === 'CLEAN' ? '🧹' : '⚽' }}</div>
+            <h3 style="font-size:16px;font-weight:600;color:var(--sa-ink);margin:0 0 4px;">{{ action.label }}</h3>
+            <p style="font-size:12px;color:var(--sa-ink-light);margin:0;">增加成长值 10-30</p>
+          </div>
+        </div>
+      </section>
+
+      <section style="margin-top:var(--sa-space-xxl);">
+        <h2 class="sa-h2">互动记录</h2>
+        <div v-if="interactions.length" style="display:flex;flex-direction:column;gap:var(--sa-space-sm);margin-top:var(--sa-space-md);">
+          <div v-for="(item, idx) in interactions" :key="idx" class="sa-card" style="display:flex;align-items:center;justify-content:space-between;padding:var(--sa-space-sm) var(--sa-space-md);">
+            <div>
+              <span style="font-size:15px;font-weight:600;color:var(--sa-ink);">{{ getActionLabel(item.actionType) }}</span>
+              <span style="font-size:12px;color:var(--sa-ink-light);margin-left:8px;">{{ formatDate(item.createdAt) }}</span>
+            </div>
+            <span style="font-size:16px;font-weight:600;color:var(--sa-ok);">+{{ item.growthDelta }}</span>
+          </div>
+        </div>
+        <div v-else class="sa-empty" style="padding:2rem 1rem;">
+          <div class="sa-empty__icon">📋</div>
+          <p class="sa-empty__text">暂无互动记录</p>
+        </div>
+      </section>
+    </template>
+  </div>
+</template>
+
 <style scoped>
-.cloud-interaction {
-  min-height: 100vh;
-  background-color: #f5f7fa;
-}
-
-.page-title {
-  margin: 0;
-  line-height: 60px;
-  color: #333;
-}
-
-.loading {
-  margin: 20px 0;
-}
-
-.pet-info {
-  display: flex;
-  gap: 20px;
-}
-
-.pet-avatar {
-  width: 200px;
-  height: 200px;
-  border-radius: 8px;
-}
-
-.pet-details {
-  flex: 1;
-}
-
-.pet-name {
-  margin: 0 0 20px 0;
-  font-size: 24px;
-  font-weight: bold;
-  color: #333;
-}
-
-.pet-stats {
-  display: flex;
-  gap: 30px;
-}
-
-.card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.interaction-count {
-  font-size: 14px;
-  color: #666;
-}
-
-.action-card {
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-
-.action-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
-}
-
-.action-content {
-  text-align: center;
-  padding: 20px;
-}
-
-.action-icon {
-  font-size: 48px;
-  color: #409eff;
-  margin-bottom: 10px;
-}
-
-.action-title {
-  margin: 0 0 5px 0;
-  font-size: 18px;
-  font-weight: bold;
-  color: #333;
-}
-
-.action-desc {
-  margin: 0;
-  font-size: 14px;
-  color: #666;
-}
-
-.mt-4 {
-  margin-top: 20px;
-}
-
-.mb-4 {
-  margin-bottom: 20px;
-}
-
-.interaction-content {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.action-type {
-  font-size: 16px;
-  font-weight: bold;
-  color: #333;
-}
-
-.growth-delta {
-  font-size: 16px;
-  font-weight: bold;
-  color: #67c23a;
+@media (max-width: 640px) {
+  .sa-h2 { font-size: 20px; }
 }
 </style>

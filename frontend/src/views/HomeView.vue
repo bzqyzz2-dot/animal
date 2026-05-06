@@ -1,151 +1,73 @@
 <script setup>
-/**
- * 首页：静态介绍 + 功能入口卡片
- */
 import { RouterLink } from 'vue-router'
+import { useAuthStore } from '@/stores/auth.store.js'
+
+const auth = useAuthStore()
 </script>
 
 <template>
-  <div class="sa-page">
-    <section class="hero sa-card">
-      <p class="hero__eyebrow">流浪动物 · 救助与领养</p>
-      <h1 class="sa-h1 hero__title">StrayAnimals 信息平台</h1>
-      <p class="sa-lead hero__lead">
-        本前端使用 Vue3 + Vite + Pinia，接口对接 Spring Boot。接口地址与分页等参数集中在
-        <code class="hero__code">src/config</code>，请勿在页面里写死后端域名。
-      </p>
+  <div class="home">
+    <section class="sa-hero-section">
+      <h1 class="sa-hero-section__title">给流浪的生命一个家</h1>
+      <p class="sa-hero-section__sub">救助、领养、寻宠、云养。每一只流浪动物都值得被温柔以待。</p>
+      <div class="sa-hero-section__actions">
+        <RouterLink class="sa-btn sa-btn--primary" to="/adoptions">查看待领养</RouterLink>
+        <RouterLink v-if="!auth.isLoggedIn" class="sa-btn sa-btn--ghost" to="/register">加入我们</RouterLink>
+        <RouterLink v-else class="sa-btn sa-btn--ghost" to="/cloud-pets">开始云养</RouterLink>
+      </div>
     </section>
 
-    <section class="grid">
-      <RouterLink to="/adoptions" class="tile sa-card sa-card--hover">
-        <span class="tile__icon" aria-hidden="true">🏠</span>
-        <h2 class="tile__title">待领养</h2>
-        <p class="tile__desc">发布与筛选待领养动物，查看详情并评论。</p>
+    <section class="sa-entry-grid">
+      <RouterLink to="/adoptions" class="sa-entry">
+        <div class="sa-entry__icon">🐾</div>
+        <h3 class="sa-entry__title">待领养</h3>
+        <p class="sa-entry__desc">浏览等待领养的动物，为它们开启新生活</p>
       </RouterLink>
-      <RouterLink to="/community" class="tile sa-card sa-card--hover">
-        <span class="tile__icon" aria-hidden="true">💬</span>
-        <h2 class="tile__title">社区</h2>
-        <p class="tile__desc">救助上报、宠物日记与经验分享。</p>
+      <RouterLink to="/cloud-pets" class="sa-entry">
+        <div class="sa-entry__icon">☁️</div>
+        <h3 class="sa-entry__title">云养宠物</h3>
+        <p class="sa-entry__desc">远程关爱流浪动物，每日互动见证成长</p>
       </RouterLink>
-      <RouterLink to="/articles" class="tile sa-card sa-card--hover">
-        <span class="tile__icon" aria-hidden="true">📰</span>
-        <h2 class="tile__title">文章</h2>
-        <p class="tile__desc">热点、趣闻、科普与平台公告。</p>
+      <RouterLink to="/community" class="sa-entry">
+        <div class="sa-entry__icon">💬</div>
+        <h3 class="sa-entry__title">社区</h3>
+        <p class="sa-entry__desc">救助上报、宠物日记、经验分享，连接同路人</p>
       </RouterLink>
-      <RouterLink to="/alerts" class="tile sa-card sa-card--hover">
-        <span class="tile__icon" aria-hidden="true">📍</span>
-        <h2 class="tile__title">寻宠启事</h2>
-        <p class="tile__desc">走失寻宠与捡到寻主，支持紧急排序。</p>
+      <RouterLink to="/articles" class="sa-entry">
+        <div class="sa-entry__icon">📰</div>
+        <h3 class="sa-entry__title">文章</h3>
+        <p class="sa-entry__desc">热点、趣闻、科普与公告，关注宠物世界动态</p>
       </RouterLink>
-      <RouterLink to="/cloud-pets" class="tile sa-card sa-card--hover">
-        <span class="tile__icon" aria-hidden="true">☁️</span>
-        <h2 class="tile__title">云养宠物</h2>
-        <p class="tile__desc">远程关爱流浪动物，每日互动增加成长值。</p>
+      <RouterLink to="/alerts" class="sa-entry">
+        <div class="sa-entry__icon">🔍</div>
+        <h3 class="sa-entry__title">寻宠启事</h3>
+        <p class="sa-entry__desc">走失求助或捡到寻主，每条线索都可能让它们回家</p>
       </RouterLink>
-      <RouterLink to="/admin" class="tile sa-card sa-card--hover">
-        <span class="tile__icon" aria-hidden="true">⚙️</span>
-        <h2 class="tile__title">后台管理</h2>
-        <p class="tile__desc">用户管理与系统配置，仅限管理员访问。</p>
+      <RouterLink v-if="!auth.isLoggedIn" to="/register" class="sa-entry">
+        <div class="sa-entry__icon">❤️</div>
+        <h3 class="sa-entry__title">加入我们</h3>
+        <p class="sa-entry__desc">注册账号，发布领养与启事，开启救助之旅</p>
+      </RouterLink>
+      <RouterLink v-else to="/my-cloud-pets" class="sa-entry">
+        <div class="sa-entry__icon">🏠</div>
+        <h3 class="sa-entry__title">我的云养</h3>
+        <p class="sa-entry__desc">查看你正在云养的动物，继续每日互动</p>
       </RouterLink>
     </section>
 
-    <section class="cta sa-card">
-      <p class="cta__text">还没有账号？注册后可发帖、发布领养与启事。</p>
-      <div class="cta__actions">
-        <RouterLink class="sa-btn sa-btn--primary" to="/register">注册</RouterLink>
-        <RouterLink class="sa-btn sa-btn--ghost" to="/login">登录</RouterLink>
+    <section class="sa-hero-section" style="background: var(--sa-surface-warm);">
+      <h2 class="sa-display" style="margin-bottom: 12px;">现在就行动起来</h2>
+      <p class="sa-hero-section__sub">每一次领养、每一条求助、每一篇分享，都在改变一个生命的轨迹。</p>
+      <div class="sa-hero-section__actions">
+        <RouterLink class="sa-btn sa-btn--primary" to="/adoptions/new">发布领养</RouterLink>
+        <RouterLink class="sa-btn sa-btn--ghost" to="/alerts/new">发布寻宠启事</RouterLink>
       </div>
     </section>
   </div>
 </template>
 
 <style scoped>
-.hero {
-  margin-bottom: 1.5rem;
-  background: linear-gradient(135deg, #fff 0%, #f1f8f4 100%);
-}
-
-.hero__eyebrow {
-  margin: 0 0 0.5rem;
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--sa-primary, #2d6a4f);
-}
-
-.hero__title {
-  font-size: 2rem;
-}
-
-.hero__lead {
-  margin-bottom: 0;
-}
-
-.hero__code {
-  padding: 0.15rem 0.45rem;
-  border-radius: 6px;
-  background: rgba(45, 106, 79, 0.08);
-  font-size: 0.88em;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 1rem;
-  margin-bottom: 1.5rem;
-}
-
-.tile {
-  text-decoration: none !important;
-  color: inherit !important;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  min-height: 140px;
-  transition: transform 0.15s ease;
-}
-
-.tile:hover {
-  transform: translateY(-2px);
-}
-
-.tile__icon {
-  font-size: 1.75rem;
-  margin-bottom: 0.35rem;
-}
-
-.tile__title {
-  margin: 0 0 0.35rem;
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: var(--sa-ink, #1b1b1b);
-}
-
-.tile__desc {
+.home {
   margin: 0;
-  font-size: 0.88rem;
-  line-height: 1.5;
-  color: var(--sa-ink-muted, #5a6560);
-}
-
-.cta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  background: linear-gradient(90deg, #e8f5e9, #fff);
-}
-
-.cta__text {
-  margin: 0;
-  font-size: 0.95rem;
-  color: var(--sa-ink-muted, #5a6560);
-}
-
-.cta__actions {
-  display: flex;
-  gap: 0.5rem;
 }
 </style>

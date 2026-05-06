@@ -25,3 +25,11 @@ export function fetchArticleById(id) {
 export function createArticle(payload) {
   return http.post(apiPaths.articles.root, payload)
 }
+
+export function updateArticle(id, payload) {
+  return http.put(`${apiPaths.articles.root}/${id}`, payload)
+}
+
+export function deleteArticle(id) {
+  return http.delete(`${apiPaths.articles.root}/${id}`)
+}

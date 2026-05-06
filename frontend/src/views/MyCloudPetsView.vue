@@ -1,54 +1,3 @@
-<template>
-  <div class="my-cloud-pets">
-    <el-container>
-      <el-header height="60px">
-        <h1 class="page-title">我的云养</h1>
-      </el-header>
-      <el-main>
-        <div v-if="loading" class="loading">
-          <el-skeleton :rows="10" animated />
-        </div>
-        <div v-else>
-          <el-row :gutter="20">
-            <el-col :xs="24" :sm="12" :md="8" v-for="adoption in cloudPets" :key="adoption.id" class="mb-4">
-              <el-card :body-style="{ padding: '0px' }" shadow="hover">
-                <img :src="adoption.pet?.avatar || ''" class="card-img" :alt="adoption.pet?.name || ''" />
-                <div class="card-body">
-                  <h3 class="card-title">{{ adoption.pet?.name || '加载中…' }}</h3>
-                  <el-tag size="small" class="mb-2" :type="adoption.payStatus === 'PAID' ? 'success' : 'warning'">
-                    {{ adoption.payStatus === 'PAID' ? '已支付' : '待支付' }}
-                  </el-tag>
-                  <div class="card-info">
-                    <p class="info-item">开始时间: {{ formatDate(adoption.startDate) }}</p>
-                    <p class="info-item">结束时间: {{ formatDate(adoption.endDate) }}</p>
-                    <p class="info-item">成长值: {{ adoption.growthValue }}</p>
-                  </div>
-                  <div class="card-footer">
-                    <el-button type="primary" :disabled="adoption.payStatus !== 'PAID'" @click="goToInteraction(adoption.id)">
-                      互动
-                    </el-button>
-                    <el-button
-                      v-if="adoption.payStatus === 'PAID' && adoption.growthValue >= 1000"
-                      type="success"
-                      @click="applyAdoption(adoption.id)"
-                    >
-                      申请真实领养
-                    </el-button>
-                  </div>
-                </div>
-              </el-card>
-            </el-col>
-          </el-row>
-          <div v-if="cloudPets.length === 0" class="empty-state">
-            <el-empty description="暂无云养宠物" />
-            <el-button type="primary" @click="goToCloudPetList">去云养</el-button>
-          </div>
-        </div>
-      </el-main>
-    </el-container>
-  </div>
-</template>
-
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
@@ -67,33 +16,22 @@ onMounted(async () => {
     const rows = []
     for (const a of base) {
       let pet = {}
-      try {
-        pet = await getCloudPetDetail(a.petId)
-      } catch {
-        pet = { name: '宠物', avatar: '' }
-      }
+      try { pet = await getCloudPetDetail(a.petId) } catch { pet = { name: '宠物', avatar: '' } }
       rows.push({ ...a, pet })
     }
     cloudPets.value = rows
   } catch (error) {
-    console.error('获取我的云养宠物失败:', error)
     ElMessage.error('请先登录')
-  } finally {
-    loading.value = false
-  }
+  } finally { loading.value = false }
 })
 
 const formatDate = (dateString) => {
   if (!dateString) return ''
-  const date = new Date(dateString)
-  return date.toLocaleDateString()
+  return new Date(dateString).toLocaleDateString()
 }
 
 const goToInteraction = (adoptionId) => {
-  router.push({
-    name: appConfig.routeNames.cloudInteraction,
-    params: { id: adoptionId }
-  })
+  router.push({ name: appConfig.routeNames.cloudInteraction, params: { id: adoptionId } })
 }
 
 const applyAdoption = async (adoptionId) => {
@@ -103,80 +41,71 @@ const applyAdoption = async (adoptionId) => {
       confirmButtonText: '提交',
       cancelButtonText: '取消'
     })
-    await submitCloudRealApply(adoptionId, {
-      applicantName: '云养用户',
-      phone: '待管理员联系确认',
-      familyInfo: value || ''
-    })
+    await submitCloudRealApply(adoptionId, { applicantName: '云养用户', phone: '待管理员联系确认', familyInfo: value || '' })
     ElMessage.success('意向已提交，请等待工作人员联系')
   } catch (e) {
-    if (e !== 'cancel') {
-      ElMessage.error(e.message || '提交失败')
-    }
+    if (e !== 'cancel') ElMessage.error(e.message || '提交失败')
   }
 }
 
-const goToCloudPetList = () => {
-  router.push({
-    name: appConfig.routeNames.cloudPetList
-  })
-}
+const goToCloudPetList = () => router.push({ name: appConfig.routeNames.cloudPetList })
 </script>
 
+<template>
+  <div class="sa-page">
+    <h1 class="sa-h1">我的云养</h1>
+    <p class="sa-muted">查看你正在云养的动物，继续每日互动</p>
+
+    <div v-if="loading" class="skeleton-grid" style="margin-top:var(--sa-space-lg);">
+      <div v-for="n in 6" :key="n">
+        <div class="sa-skeleton sa-skeleton--image" />
+        <div style="padding:12px 0;"><div class="sa-skeleton sa-skeleton--text" /><div class="sa-skeleton sa-skeleton--text" style="width:60%;margin-top:4px;" /></div>
+      </div>
+    </div>
+
+    <div v-else-if="!loading && !cloudPets.length" class="sa-empty" style="margin-top:var(--sa-space-xxl);">
+      <div class="sa-empty__icon">☁️</div>
+      <p class="sa-empty__text">暂无云养宠物</p>
+      <button type="button" class="sa-btn sa-btn--primary sa-btn--sm sa-empty__action" @click="goToCloudPetList">去云养</button>
+    </div>
+
+    <div v-else class="photo-grid" style="margin-top:var(--sa-space-lg);">
+      <div v-for="item in cloudPets" :key="item.id" class="sa-photo-card">
+        <div class="sa-photo-card__img">
+          <img :src="item.pet?.avatar || ''" :alt="item.pet?.name || ''" />
+        </div>
+        <div class="sa-photo-card__body">
+          <h3 class="sa-photo-card__title">{{ item.pet?.name || '加载中…' }}</h3>
+          <div style="display:flex;align-items:center;gap:8px;margin:4px 0;">
+            <span class="sa-badge" :class="item.payStatus === 'PAID' ? 'sa-badge--success' : 'sa-badge--warning'">{{ item.payStatus === 'PAID' ? '已支付' : '待支付' }}</span>
+          </div>
+          <p class="sa-photo-card__sub">{{ formatDate(item.startDate) }} - {{ formatDate(item.endDate) }}</p>
+          <p class="sa-photo-card__sub">成长值：{{ item.growthValue }}</p>
+          <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;">
+            <button type="button" class="sa-btn sa-btn--primary sa-btn--sm" :disabled="item.payStatus !== 'PAID'" @click.stop="goToInteraction(item.id)">互动</button>
+            <button v-if="item.payStatus === 'PAID' && item.growthValue >= 1000" type="button" class="sa-btn sa-btn--pearl sa-btn--sm" @click.stop="applyAdoption(item.id)">申请真实领养</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
 <style scoped>
-.my-cloud-pets {
-  min-height: 100vh;
-  background-color: #f5f7fa;
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--sa-space-md);
 }
-
-.page-title {
-  margin: 0;
-  line-height: 60px;
-  color: #333;
+.skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--sa-space-md);
 }
-
-.loading {
-  margin: 20px 0;
+@media (max-width: 833px) {
+  .photo-grid, .skeleton-grid { grid-template-columns: repeat(2, 1fr); }
 }
-
-.card-img {
-  width: 100%;
-  height: 200px;
-  object-fit: cover;
-}
-
-.card-body {
-  padding: 15px;
-}
-
-.card-title {
-  margin: 0 0 10px 0;
-  font-size: 18px;
-  font-weight: bold;
-  color: #333;
-}
-
-.card-info {
-  margin: 0 0 15px 0;
-}
-
-.info-item {
-  margin: 5px 0;
-  font-size: 14px;
-  color: #666;
-}
-
-.card-footer {
-  display: flex;
-  gap: 10px;
-}
-
-.empty-state {
-  margin-top: 50px;
-  text-align: center;
-}
-
-.mb-4 {
-  margin-bottom: 20px;
+@media (max-width: 640px) {
+  .photo-grid, .skeleton-grid { grid-template-columns: 1fr; }
 }
 </style>

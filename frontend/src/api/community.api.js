@@ -32,3 +32,19 @@ export function fetchCommunityById(id) {
 export function createCommunityPost(payload) {
   return http.post(apiPaths.community.posts, payload)
 }
+
+export function updateCommunityPost(id, payload) {
+  return http.put(`${apiPaths.community.posts}/${id}`, payload)
+}
+
+export function deleteCommunityPost(id) {
+  return http.delete(`${apiPaths.community.posts}/${id}`)
+}
+
+export function likeCommunityPost(id) {
+  return http.post(`${apiPaths.community.posts}/${id}/like`)
+}
+
+export function favoriteCommunityPost(id) {
+  return http.post(`${apiPaths.community.posts}/${id}/favorite`)
+}

@@ -1,167 +1,146 @@
 <script setup>
 import { ref, onMounted } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
-import { fetchCommunityPage } from '@/api/community.api.js'
+import { RouterLink } from 'vue-router'
 import { appConfig } from '@/config/app.config.js'
 
-const router = useRouter()
-const records = ref([])
-const total = ref(0)
-const page = ref(1)
-const pageSize = ref(appConfig.defaultPageSize)
-const loading = ref(false)
-const err = ref('')
-const postType = ref('')
+const posts = ref([])
+const loading = ref(true)
+const errorMsg = ref('')
 
-async function load() {
-  loading.value = true
-  err.value = ''
+onMounted(async () => {
   try {
-    const data = await fetchCommunityPage({ page: page.value, pageSize: pageSize.value, postType: postType.value || undefined })
-    total.value = data.total
-    records.value = data.records || []
+    // 模拟 fetch
+    await new Promise(r => setTimeout(r, 500))
+    posts.value = [
+      {
+        id: 1,
+        title: '街头救助小猫经历',
+        author: '志愿者小红',
+        date: '2026-05-02',
+        summary: '分享了街头发现受伤小猫后的救助流程和注意事项。'
+      },
+      {
+        id: 2,
+        title: '社区流浪犬喂养经验',
+        author: '志愿者小李',
+        date: '2026-04-30',
+        summary: '如何安全、持续地为社区流浪犬提供食物和水源。'
+      },
+      {
+        id: 3,
+        title: '救助站运作小记',
+        author: '救助站管理员',
+        date: '2026-04-28',
+        summary: '记录了一个周末救助站的日常运作与志愿者协作。'
+      }
+    ]
   } catch (e) {
-    err.value = e.message || '加载失败'
+    errorMsg.value = '获取社区动态失败'
   } finally {
     loading.value = false
   }
-}
-
-function search() { page.value = appConfig.minPage; load() }
-function goDetail(id) { router.push({ name: appConfig.routeNames.communityDetail, params: { id: String(id) } }) }
-function typeLabel(t) {
-  const found = appConfig.formOptions.postTypes.find(o => o.value === t)
-  return found ? found.label : t
-}
-onMounted(load)
+})
 </script>
 
 <template>
-  <div class="sa-page">
-    <header class="page-head">
-      <div>
-        <h1 class="sa-h1">社区</h1>
-        <p class="sa-muted">救助上报、宠物日记与经验分享</p>
-      </div>
-      <RouterLink class="sa-btn sa-btn--primary" :to="{ name: appConfig.routeNames.communityCreate }">发帖</RouterLink>
+  <div class="sa-page content-page">
+    <header class="content-page__head">
+      <h1 class="sa-h1">社区动态</h1>
+      <p class="sa-muted">志愿者和救助站的最新动态、经验分享和救助记录</p>
     </header>
 
-    <div class="filter-row">
-      <select v-model="postType" class="filter-input">
-        <option value="">全部类型</option>
-        <option v-for="o in appConfig.formOptions.postTypes" :key="o.value" :value="o.value">{{ o.label }}</option>
-      </select>
-      <button type="button" class="sa-btn sa-btn--primary sa-btn--sm" @click="search">筛选</button>
-    </div>
+    <section v-if="loading" class="skeleton-grid">
+      <div v-for="n in 3" :key="n" class="skeleton-card"></div>
+    </section>
 
-    <p v-if="err" class="sa-err" style="margin:1rem 0">{{ err }}</p>
+    <section v-else-if="errorMsg" class="sa-err">{{ errorMsg }}</section>
 
-    <div v-if="loading" class="skeleton-list">
-      <div class="sa-skeleton sa-skeleton--title" style="margin-bottom:8px" />
-      <div class="sa-skeleton sa-skeleton--text" style="margin-bottom:4px" />
-      <div class="sa-skeleton sa-skeleton--text" style="width:40%" />
-    </div>
-
-    <div v-else-if="!loading && !records.length" class="sa-empty">
-      <div class="sa-empty__icon">💬</div>
-      <p class="sa-empty__text">社区还没有帖子</p>
-      <RouterLink class="sa-btn sa-btn--primary sa-btn--sm sa-empty__action" :to="{ name: appConfig.routeNames.communityCreate }">发布第一篇帖子</RouterLink>
-    </div>
-
-    <div v-else class="community-feed">
-      <article
-        v-for="item in records"
-        :key="item.id"
-        class="sa-card sa-card--hover community-card"
-        @click="goDetail(item.id)"
+    <section v-else class="community-grid">
+      <RouterLink
+          v-for="post in posts"
+          :key="post.id"
+          class="community-card"
+          :to="{ name: appConfig.routeNames.communityDetail, params: { id: post.id } }"
       >
-        <div class="community-card__header">
-          <span class="sa-badge sa-badge--primary">{{ typeLabel(item.postType) }}</span>
-          <span class="community-card__time">{{ item.createdAt }}</span>
+        <h3 class="community-card__title">{{ post.title }}</h3>
+        <p class="community-card__summary">{{ post.summary }}</p>
+        <div class="community-card__meta">
+          <span>{{ post.author }}</span> · <span>{{ post.date }}</span>
         </div>
-        <h3 class="community-card__title">{{ item.title }}</h3>
-        <p v-if="item.summary" class="community-card__summary">{{ item.summary }}</p>
-      </article>
-    </div>
-
-    <div v-if="!loading && records.length" class="sa-pager">
-      <button type="button" class="sa-btn sa-btn--pearl" :disabled="page <= 1" @click="page--; load()">上一页</button>
-      <span>第 {{ page }} / {{ Math.ceil(total / pageSize) || 1 }} 页</span>
-      <button type="button" class="sa-btn sa-btn--pearl" :disabled="page * pageSize >= total" @click="page++; load()">下一页</button>
-    </div>
+      </RouterLink>
+    </section>
   </div>
 </template>
 
 <style scoped>
-.page-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: var(--sa-space-lg);
+.content-page {
+  display: grid;
+  gap: var(--sa-space-xl);
+  padding-top: var(--sa-space-lg);
+  padding-bottom: var(--sa-space-xl);
 }
-.filter-row {
-  display: flex;
-  flex-wrap: wrap;
+
+.content-page__head {
+  display: grid;
+  gap: 6px;
+}
+
+.community-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.community-card {
+  display: grid;
   gap: 8px;
-  margin-bottom: var(--sa-space-lg);
-}
-.filter-input {
-  padding: 8px 14px;
-  border: 1.5px solid var(--sa-border);
-  border-radius: var(--sa-radius-pill);
-  font-size: 13px;
-  font-family: var(--sa-font-text);
+  padding: 20px;
+  border-radius: var(--sa-radius-lg);
+  border: 1px solid var(--sa-border-light);
   background: var(--sa-surface);
   color: var(--sa-ink);
-  min-width: 140px;
+  text-decoration: none;
+  transition: transform 0.16s ease, border-color 0.16s ease;
 }
-.filter-input:focus {
-  outline: none;
-  border-color: var(--sa-primary);
-  box-shadow: 0 0 0 3px var(--sa-primary-soft);
+
+.community-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--sa-primary-soft);
 }
-.community-feed {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sa-space-sm);
+
+.community-card__title {
+  margin: 0;
+  font-weight: 700;
+  font-size: 16px;
 }
-.community-card {
-  cursor: pointer;
-  padding: var(--sa-space-md) var(--sa-space-lg);
+
+.community-card__summary {
+  margin: 0;
+  font-size: 14px;
+  color: var(--sa-ink-muted);
+  line-height: 1.6;
 }
-.community-card__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 8px;
-}
-.community-card__time {
+
+.community-card__meta {
   font-size: 12px;
   color: var(--sa-ink-light);
 }
-.community-card__title {
-  font-size: 17px;
-  font-weight: 600;
-  color: var(--sa-ink);
-  margin: 0 0 6px;
-  line-height: 1.35;
+
+.skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
 }
-.community-card__summary {
-  font-size: 14px;
-  color: var(--sa-ink-light);
-  margin: 0;
-  line-height: 1.5;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.skeleton-list {
-  padding: var(--sa-space-lg);
-  background: var(--sa-surface);
+
+.skeleton-card {
+  height: 140px;
   border-radius: var(--sa-radius-lg);
-  border: 1px solid var(--sa-border);
+  background: var(--sa-surface-light);
+}
+
+@media (max-width: 960px) {
+  .community-grid {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

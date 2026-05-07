@@ -1,159 +1,134 @@
 <script setup>
-import { ref, onMounted } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
-import { fetchArticlePage } from '@/api/article.api.js'
-import { appConfig } from '@/config/app.config.js'
+import {ref, onMounted} from 'vue'
+import {RouterLink} from 'vue-router'
+import {appConfig} from '@/config/app.config.js'
 
-const router = useRouter()
-const records = ref([])
-const total = ref(0)
-const page = ref(1)
-const pageSize = ref(appConfig.defaultPageSize)
-const loading = ref(false)
-const err = ref('')
-const category = ref('')
+// 假设这里你有 api 获取文章列表
+const articles = ref([])
+const loading = ref(true)
+const errorMsg = ref('')
 
-async function load() {
-  loading.value = true
-  err.value = ''
+onMounted(async () => {
   try {
-    const data = await fetchArticlePage({ page: page.value, pageSize: pageSize.value, category: category.value || undefined })
-    total.value = data.total
-    records.value = data.records || []
+    // 模拟 fetch
+    await new Promise(r => setTimeout(r, 500))
+    articles.value = [
+      {
+        id: 1,
+        title: '如何安全救助流浪猫',
+        summary: '从识别健康状态到临时收容，一步步教你安全处理流浪猫。',
+        author: '志愿者小明',
+        date: '2026-05-01'
+      },
+      {
+        id: 2,
+        title: '狗狗领养流程指南',
+        summary: '整理了从领养申请到签约流程的完整指南，让领养更顺畅。',
+        author: '救助站管理员',
+        date: '2026-04-28'
+      }
+    ]
   } catch (e) {
-    err.value = e.message || '加载失败'
+    errorMsg.value = '获取文章失败'
   } finally {
     loading.value = false
   }
-}
-
-function search() { page.value = appConfig.minPage; load() }
-function goDetail(id) { router.push({ name: appConfig.routeNames.articleDetail, params: { id: String(id) } }) }
-function catLabel(c) {
-  const found = appConfig.formOptions.articleCategories.find(o => o.value === c)
-  return found ? found.label : c
-}
-onMounted(load)
+})
 </script>
 
 <template>
-  <div class="sa-page">
-    <header class="page-head">
-      <div>
-        <h1 class="sa-h1">文章</h1>
-        <p class="sa-muted">热点、趣闻、科普与平台公告</p>
-      </div>
-      <RouterLink class="sa-btn sa-btn--primary" :to="{ name: appConfig.routeNames.articleCreate }">写文章</RouterLink>
+  <div class="sa-page content-page">
+    <header class="content-page__head">
+      <h1 class="sa-h1">文章与公告</h1>
+      <p class="sa-muted">平台发布的救助科普、志愿经验和社区文章</p>
     </header>
 
-    <div class="filter-row">
-      <select v-model="category" class="filter-input">
-        <option value="">全部栏目</option>
-        <option v-for="o in appConfig.formOptions.articleCategories" :key="o.value" :value="o.value">{{ o.label }}</option>
-      </select>
-      <button type="button" class="sa-btn sa-btn--primary sa-btn--sm" @click="search">筛选</button>
-    </div>
+    <section v-if="loading" class="skeleton-grid">
+      <div v-for="n in 4" :key="n" class="skeleton-card"></div>
+    </section>
 
-    <p v-if="err" class="sa-err" style="margin:1rem 0">{{ err }}</p>
+    <section v-else-if="errorMsg" class="sa-err">{{ errorMsg }}</section>
 
-    <div v-if="loading" class="skeleton-list">
-      <div class="sa-skeleton sa-skeleton--title" style="margin-bottom:8px" />
-      <div class="sa-skeleton sa-skeleton--text" />
-      <div class="sa-skeleton sa-skeleton--text" style="width:60%" />
-    </div>
-
-    <div v-else-if="!loading && !records.length" class="sa-empty">
-      <div class="sa-empty__icon">📰</div>
-      <p class="sa-empty__text">还没有文章</p>
-      <RouterLink class="sa-btn sa-btn--primary sa-btn--sm sa-empty__action" :to="{ name: appConfig.routeNames.articleCreate }">写第一篇文章</RouterLink>
-    </div>
-
-    <div v-else class="article-feed">
-      <article
-        v-for="item in records"
-        :key="item.id"
-        class="sa-card sa-card--hover article-card"
-        @click="goDetail(item.id)"
+    <section v-else class="article-grid">
+      <RouterLink
+          v-for="item in articles"
+          :key="item.id"
+          class="article-card"
+          :to="{ name: appConfig.routeNames.articleDetail, params: { id: item.id } }"
       >
-        <div class="article-card__header">
-          <span class="sa-badge sa-badge--primary">{{ catLabel(item.category) }}</span>
-        </div>
         <h3 class="article-card__title">{{ item.title }}</h3>
         <p class="article-card__summary">{{ item.summary }}</p>
-      </article>
-    </div>
-
-    <div v-if="!loading && records.length" class="sa-pager">
-      <button type="button" class="sa-btn sa-btn--pearl" :disabled="page <= 1" @click="page--; load()">上一页</button>
-      <span>第 {{ page }} / {{ Math.ceil(total / pageSize) || 1 }} 页</span>
-      <button type="button" class="sa-btn sa-btn--pearl" :disabled="page * pageSize >= total" @click="page++; load()">下一页</button>
-    </div>
+        <div class="article-card__meta">
+          <span>{{ item.author }}</span> · <span>{{ item.date }}</span>
+        </div>
+      </RouterLink>
+    </section>
   </div>
 </template>
 
 <style scoped>
-.page-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: var(--sa-space-lg);
+.content-page {
+  display: grid;
+  gap: var(--sa-space-xl);
+  padding-top: var(--sa-space-lg);
+  padding-bottom: var(--sa-space-xl);
 }
-.filter-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: var(--sa-space-lg);
+
+.content-page__head {
+  display: grid;
+  gap: 6px;
 }
-.filter-input {
-  padding: 8px 14px;
-  border: 1.5px solid var(--sa-border);
-  border-radius: var(--sa-radius-pill);
-  font-size: 13px;
-  font-family: var(--sa-font-text);
-  background: var(--sa-surface);
-  color: var(--sa-ink);
-  min-width: 140px;
+
+.article-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
 }
-.filter-input:focus {
-  outline: none;
-  border-color: var(--sa-primary);
-  box-shadow: 0 0 0 3px var(--sa-primary-soft);
-}
-.article-feed {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sa-space-sm);
-}
+
 .article-card {
-  cursor: pointer;
-  padding: var(--sa-space-md) var(--sa-space-lg);
-}
-.article-card__header {
-  margin-bottom: 8px;
-}
-.article-card__title {
-  font-size: 17px;
-  font-weight: 600;
-  color: var(--sa-ink);
-  margin: 0 0 6px;
-  line-height: 1.35;
-}
-.article-card__summary {
-  font-size: 14px;
-  color: var(--sa-ink-light);
-  margin: 0;
-  line-height: 1.5;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.skeleton-list {
-  padding: var(--sa-space-lg);
-  background: var(--sa-surface);
+  display: grid;
+  gap: 8px;
+  padding: 20px;
   border-radius: var(--sa-radius-lg);
-  border: 1px solid var(--sa-border);
+  border: 1px solid var(--sa-border-light);
+  background: var(--sa-surface);
+  color: var(--sa-ink);
+  text-decoration: none;
+  transition: transform 0.16s ease, border-color 0.16s ease;
+}
+
+.article-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--sa-primary-soft);
+}
+
+.article-card__title {
+  margin: 0;
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.article-card__summary {
+  margin: 0;
+  font-size: 14px;
+  color: var(--sa-ink-muted);
+  line-height: 1.6;
+}
+
+.article-card__meta {
+  font-size: 12px;
+  color: var(--sa-ink-light);
+}
+
+.skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.skeleton-card {
+  height: 140px;
+  border-radius: var(--sa-radius-lg);
+  background: var(--sa-surface-light);
 }
 </style>

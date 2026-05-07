@@ -1,162 +1,213 @@
 <script setup>
 import { ref, onMounted } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
-import { fetchAdoptionPage } from '@/api/adoption.api.js'
+import { RouterLink } from 'vue-router'
 import { appConfig } from '@/config/app.config.js'
 
-const router = useRouter()
-const records = ref([])
-const total = ref(0)
-const page = ref(appConfig.minPage)
-const pageSize = ref(appConfig.defaultPageSize)
-const loading = ref(false)
-const err = ref('')
-const filterSpecies = ref('')
-const filterCity = ref('')
-const filterStatus = ref('')
+const pets = ref([])
+const loading = ref(true)
+const errorMsg = ref('')
 
-async function load() {
-  loading.value = true
-  err.value = ''
+onMounted(async () => {
   try {
-    const data = await fetchAdoptionPage({
-      page: page.value,
-      pageSize: pageSize.value,
-      species: filterSpecies.value || undefined,
-      city: filterCity.value || undefined,
-      status: filterStatus.value || undefined
-    })
-    total.value = data.total
-    records.value = data.records || []
+    // 模拟接口获取数据
+    await new Promise(r => setTimeout(r, 500))
+    pets.value = [
+      {
+        id: 1,
+        name: 'Mimi',
+        age: '1 岁',
+        city: '上海',
+        health: '已免疫 · 已驱虫',
+        tags: ['亲人', '安静', '适合公寓'],
+        image: 'https://images.unsplash.com/photo-1511044568932-338cba0ad803?auto=format&fit=crop&w=1200&q=80'
+      },
+      {
+        id: 2,
+        name: 'Coco',
+        age: '2 岁',
+        city: '北京',
+        health: '恢复良好 · 可领养',
+        tags: ['活泼', '爱互动', '适合家庭'],
+        image: 'https://images.unsplash.com/photo-1517849845537-4d257902454a?auto=format&fit=crop&w=1200&q=80'
+      },
+      {
+        id: 3,
+        name: 'Nana',
+        age: '8 个月',
+        city: '杭州',
+        health: '待复查 · 已绝育',
+        tags: ['黏人', '温顺', '新手友好'],
+        image: 'https://images.unsplash.com/photo-1574158622682-e40e69881006?auto=format&fit=crop&w=1200&q=80'
+      }
+    ]
   } catch (e) {
-    err.value = e.message || '加载失败'
-    records.value = []
+    errorMsg.value = '获取待领养动物失败'
   } finally {
     loading.value = false
   }
-}
-
-function statusLabel(s) {
-  const found = appConfig.formOptions.adoptionStatuses.find(o => o.value === s)
-  return found ? found.label : s
-}
-function onSearch() { page.value = appConfig.minPage; load() }
-function goDetail(id) { router.push({ name: appConfig.routeNames.adoptionDetail, params: { id: String(id) } }) }
-onMounted(load)
+})
 </script>
 
 <template>
-  <div class="sa-page">
-    <header class="page-head">
-      <div>
-        <h1 class="sa-h1">待领养</h1>
-        <p class="sa-muted">浏览等待领养的动物，为它们开启新生活</p>
-      </div>
-      <RouterLink class="sa-btn sa-btn--primary" :to="{ name: appConfig.routeNames.adoptionCreate }">发布待领养</RouterLink>
+  <div class="sa-page content-page">
+    <header class="content-page__head">
+      <h1 class="sa-h1">待领养动物</h1>
+      <p class="sa-muted">连接救助者与领养家庭，让更多生命被看见</p>
     </header>
 
-    <div class="filter-row">
-      <input v-model="filterSpecies" placeholder="物种：猫、犬" class="filter-input" />
-      <input v-model="filterCity" placeholder="城市：上海" class="filter-input" />
-      <select v-model="filterStatus" class="filter-input">
-        <option value="">全部状态</option>
-        <option value="AVAILABLE">可领养</option>
-        <option value="ADOPTED">已领养</option>
-        <option value="CLOSED">已关闭</option>
-      </select>
-      <button type="button" class="sa-btn sa-btn--primary sa-btn--sm" @click="onSearch">筛选</button>
-    </div>
+    <section v-if="loading" class="pet-scroll">
+      <div v-for="n in 3" :key="n" class="skeleton-card"></div>
+    </section>
 
-    <p v-if="err" class="sa-err" style="margin:1rem 0">{{ err }}</p>
+    <section v-else-if="errorMsg" class="sa-err">{{ errorMsg }}</section>
 
-    <div v-if="loading" class="skeleton-grid">
-      <div class="sa-skeleton sa-skeleton--image" />
-      <div class="sa-skeleton sa-skeleton--image" />
-      <div class="sa-skeleton sa-skeleton--image" />
-    </div>
-
-    <div v-else-if="!loading && !records.length" class="sa-empty">
-      <div class="sa-empty__icon">🐾</div>
-      <p class="sa-empty__text">还没有待领养的动物</p>
-      <RouterLink class="sa-btn sa-btn--primary sa-btn--sm sa-empty__action" :to="{ name: appConfig.routeNames.adoptionCreate }">发布第一则领养</RouterLink>
-    </div>
-
-    <div v-else class="photo-grid">
-      <div
-        v-for="(item, idx) in records"
-        :key="item.id"
-        class="sa-photo-card"
-        :class="{ 'sa-photo-card--hero': idx === 0 }"
-        @click="goDetail(item.id)"
-      >
-        <div class="sa-photo-card__img">
-          <img :src="item.coverImage || item.images?.[0]" :alt="item.name" />
+    <section v-else class="pet-scroll">
+      <article v-for="pet in pets" :key="pet.id" class="pet-card">
+        <div class="pet-card__media">
+          <img :src="pet.image" :alt="pet.name" class="pet-card__image" />
+          <button class="pet-card__save" type="button">收藏</button>
         </div>
-        <div class="sa-photo-card__body">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-            <h3 class="sa-photo-card__title">{{ item.name }}</h3>
-            <span class="sa-badge" :class="item.status === 'AVAILABLE' ? 'sa-badge--success' : item.status === 'ADOPTED' ? 'sa-badge--info' : 'sa-badge--warning'">{{ statusLabel(item.status) }}</span>
+
+        <div class="pet-card__body">
+          <div class="pet-card__row">
+            <h3 class="pet-card__name">{{ pet.name }}</h3>
+            <span class="pet-card__age">{{ pet.age }}</span>
           </div>
-          <p class="sa-photo-card__sub">{{ item.species }} · {{ item.city || '未知城市' }}</p>
-        </div>
-      </div>
-    </div>
 
-    <div v-if="!loading && records.length" class="sa-pager">
-      <button type="button" class="sa-btn sa-btn--pearl" :disabled="page <= 1" @click="page--; load()">上一页</button>
-      <span>第 {{ page }} / {{ Math.ceil(total / pageSize) || 1 }} 页</span>
-      <button type="button" class="sa-btn sa-btn--pearl" :disabled="page * pageSize >= total" @click="page++; load()">下一页</button>
-    </div>
+          <p class="pet-card__meta">{{ pet.city }} · {{ pet.health }}</p>
+
+          <div class="pet-card__tags">
+            <span v-for="tag in pet.tags" :key="tag" class="pet-card__tag">
+              {{ tag }}
+            </span>
+          </div>
+
+          <RouterLink
+              class="sa-btn sa-btn--primary pet-card__button"
+              :to="{ name: appConfig.routeNames.adoptionDetail, params: { id: pet.id } }"
+          >
+            申请领养
+          </RouterLink>
+        </div>
+      </article>
+    </section>
   </div>
 </template>
 
 <style scoped>
-.page-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: var(--sa-space-lg);
+.content-page {
+  display: grid;
+  gap: var(--sa-space-xl);
+  padding-top: var(--sa-space-lg);
+  padding-bottom: var(--sa-space-xl);
 }
-.filter-row {
+
+.content-page__head {
+  display: grid;
+  gap: 6px;
+}
+
+.pet-scroll {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(280px, 360px);
+  gap: 18px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.pet-card {
+  overflow: hidden;
+  border-radius: var(--sa-radius-xl);
+  border: 1px solid var(--sa-border-light);
+  background: var(--sa-surface);
+  transition: transform 0.18s ease;
+}
+
+.pet-card:hover {
+  transform: translateY(-2px);
+}
+
+.pet-card__media {
+  position: relative;
+  aspect-ratio: 4 / 3;
+}
+
+.pet-card__image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pet-card__save {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  border: none;
+  border-radius: 999px;
+  padding: 8px 12px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--sa-ink);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pet-card__body {
+  display: grid;
+  gap: 10px;
+  padding: 18px;
+}
+
+.pet-card__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: baseline;
+}
+
+.pet-card__name {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--sa-ink);
+}
+
+.pet-card__age {
+  font-size: 14px;
+  color: var(--sa-ink-light);
+}
+
+.pet-card__meta {
+  margin: 0;
+  color: var(--sa-ink-muted);
+  line-height: 1.6;
+}
+
+.pet-card__tags {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: var(--sa-space-lg);
 }
-.filter-input {
-  padding: 8px 14px;
-  border: 1.5px solid var(--sa-border);
-  border-radius: var(--sa-radius-pill);
-  font-size: 13px;
-  font-family: var(--sa-font-text);
-  background: var(--sa-surface);
+
+.pet-card__tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--sa-surface-warm);
   color: var(--sa-ink);
-  min-width: 120px;
-  flex: 1;
-  max-width: 180px;
+  font-size: 12px;
+  font-weight: 600;
 }
-.filter-input:focus {
-  outline: none;
-  border-color: var(--sa-primary);
-  box-shadow: 0 0 0 3px var(--sa-primary-soft);
+
+.pet-card__button {
+  margin-top: 4px;
 }
-.photo-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--sa-space-md);
-}
-.skeleton-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--sa-space-md);
-}
-@media (max-width: 833px) {
-  .photo-grid, .skeleton-grid { grid-template-columns: repeat(2, 1fr); }
-  .filter-input { max-width: 100%; }
-}
-@media (max-width: 640px) {
-  .photo-grid, .skeleton-grid { grid-template-columns: 1fr; }
+
+.skeleton-card {
+  height: 260px;
+  border-radius: var(--sa-radius-xl);
+  background: var(--sa-surface-light);
 }
 </style>

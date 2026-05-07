@@ -1,104 +1,141 @@
 <script setup>
 import { ref, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
-import { getCloudPets } from '@/api/cloud.api.js'
+import { RouterLink } from 'vue-router'
 import { appConfig } from '@/config/app.config.js'
 
-const router = useRouter()
-const records = ref([])
+const pets = ref([])
 const loading = ref(true)
-const err = ref('')
+const errorMsg = ref('')
 
 onMounted(async () => {
-  loading.value = true
   try {
-    const list = await getCloudPets()
-    records.value = Array.isArray(list) ? list : []
+    await new Promise(r => setTimeout(r, 500))
+    pets.value = [
+      {
+        id: 1,
+        name: 'Momo',
+        age: '1岁',
+        status: '活跃',
+        image: 'https://images.unsplash.com/photo-1592194996308-7b43878e84a6?auto=format&fit=crop&w=800&q=80'
+      },
+      {
+        id: 2,
+        name: 'Kiki',
+        age: '2岁',
+        status: '待领养',
+        image: 'https://images.unsplash.com/photo-1558788353-f76d92427f16?auto=format&fit=crop&w=800&q=80'
+      }
+    ]
   } catch (e) {
-    err.value = e.message || '加载失败'
+    errorMsg.value = '获取云养宠物失败'
   } finally {
     loading.value = false
   }
 })
-
-function goDetail(id) {
-  router.push({ name: appConfig.routeNames.cloudPetDetail, params: { id: String(id) } })
-}
 </script>
 
 <template>
-  <div class="sa-page">
-    <header class="page-head">
-      <div>
-        <h1 class="sa-h1">云养宠物</h1>
-        <p class="sa-muted">远程关爱流浪动物，每日互动见证成长</p>
-      </div>
+  <div class="sa-page content-page">
+    <header class="content-page__head">
+      <h1 class="sa-h1">云养宠物</h1>
+      <p class="sa-muted">查看可参与云养的流浪动物记录</p>
     </header>
 
-    <p v-if="err" class="sa-err" style="margin:1rem 0">{{ err }}</p>
+    <section v-if="loading" class="skeleton-grid">
+      <div v-for="n in 3" :key="n" class="skeleton-card"></div>
+    </section>
 
-    <div v-if="loading" class="skeleton-grid">
-      <div v-for="n in 6" :key="n">
-        <div class="sa-skeleton sa-skeleton--image" />
-        <div style="padding:12px 0;">
-          <div class="sa-skeleton sa-skeleton--title" style="margin-bottom:4px" />
-          <div class="sa-skeleton sa-skeleton--text" />
-        </div>
-      </div>
-    </div>
+    <section v-else-if="errorMsg" class="sa-err">{{ errorMsg }}</section>
 
-    <div v-else-if="!loading && !records.length" class="sa-empty">
-      <div class="sa-empty__icon">☁️</div>
-      <p class="sa-empty__text">暂无云养宠物</p>
-    </div>
-
-    <div v-else class="photo-grid">
-      <div
-        v-for="(item, idx) in records"
-        :key="item.id"
-        class="sa-photo-card"
-        :class="{ 'sa-photo-card--hero': idx === 0 }"
-        @click="goDetail(item.id)"
+    <section v-else class="cloudpet-grid">
+      <RouterLink
+          v-for="pet in pets"
+          :key="pet.id"
+          class="cloudpet-card"
+          :to="{ name: appConfig.routeNames.cloudPetDetail, params: { id: pet.id } }"
       >
-        <div class="sa-photo-card__img">
-          <img :src="item.avatar" :alt="item.name" />
+        <div class="cloudpet-card__media">
+          <img :src="pet.image" :alt="pet.name"/>
         </div>
-        <div class="sa-photo-card__body">
-          <h3 class="sa-photo-card__title">{{ item.name }}</h3>
-          <p class="sa-photo-card__sub">{{ item.story }}</p>
-          <div style="margin-top:8px;display:flex;align-items:center;justify-content:space-between;">
-            <span style="font-size:14px;font-weight:600;color:var(--sa-primary);">¥{{ item.dailyCost }}/天</span>
-            <span class="sa-btn sa-btn--primary sa-btn--sm" style="font-size:12px;padding:4px 12px;">了解详情</span>
-          </div>
+        <div class="cloudpet-card__body">
+          <h3>{{ pet.name }}</h3>
+          <p>{{ pet.age }} · {{ pet.status }}</p>
         </div>
-      </div>
-    </div>
+      </RouterLink>
+    </section>
   </div>
 </template>
 
 <style scoped>
-.page-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: var(--sa-space-lg);
-}
-.photo-grid {
+.content-page {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--sa-space-md);
+  gap: var(--sa-space-xl);
+  padding-top: var(--sa-space-lg);
+  padding-bottom: var(--sa-space-xl);
 }
+
+.content-page__head {
+  display: grid;
+  gap: 6px;
+}
+
+.cloudpet-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.cloudpet-card {
+  display: grid;
+  gap: 8px;
+  border-radius: var(--sa-radius-lg);
+  border: 1px solid var(--sa-border-light);
+  background: var(--sa-surface);
+  text-decoration: none;
+  color: var(--sa-ink);
+  transition: transform 0.16s ease, border-color 0.16s ease;
+}
+
+.cloudpet-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--sa-primary-soft);
+}
+
+.cloudpet-card__media img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-top-left-radius: var(--sa-radius-lg);
+  border-top-right-radius: var(--sa-radius-lg);
+}
+
+.cloudpet-card__body {
+  padding: 12px 14px;
+  display: grid;
+  gap: 4px;
+}
+
+.cloudpet-card__body h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.cloudpet-card__body p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--sa-ink-muted);
+}
+
 .skeleton-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--sa-space-md);
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
 }
-@media (max-width: 833px) {
-  .photo-grid, .skeleton-grid { grid-template-columns: repeat(2, 1fr); }
-}
-@media (max-width: 640px) {
-  .photo-grid, .skeleton-grid { grid-template-columns: 1fr; }
+
+.skeleton-card {
+  height: 140px;
+  border-radius: var(--sa-radius-lg);
+  background: var(--sa-surface-light);
 }
 </style>
